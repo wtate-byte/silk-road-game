@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Silk Road — A Merchant's Journey</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sand: #F5E6C8;
+    --sand-dark: #E8D4A0;
+    --clay: #C4854A;
+    --clay-dark: #9B5E2A;
+    --jade: #2D7D5A;
+    --jade-light: #4AAD7A;
+    --ink: #1A1208;
+    --parchment: #FBF4E4;
+    --red-china: #B5322A;
+    --gold: #C8951A;
+    --muted: #7A6848;
+    --danger: #8B1A1A;
+    --bg: #1C1208;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: 'Crimson Text', Georgia, serif;
+    color: var(--sand);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  #game {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+
+  #title-screen {
+    background: linear-gradient(180deg, #0D0800 0%, #1C1208 40%, #2A1A08 100%);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem 1.5rem;
+    gap: 1.5rem;
+    min-height: 100vh;
+  }
+
+  .title-art { font-size: 4rem; line-height: 1; margin-bottom: 0.5rem; }
+
+  .game-title {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    line-height: 1.2;
+  }
+
+  .game-subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 0.95rem;
+    color: var(--sand-dark);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .title-divider { width: 120px; height: 1px; background: var(--gold); opacity: 0.4; }
+
+  .title-desc {
+    font-size: 1.1rem;
+    color: var(--sand-dark);
+    line-height: 1.7;
+    max-width: 400px;
+    font-style: italic;
+  }
+
+  .merchant-cards { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; max-width: 440px; }
+
+  .merchant-card {
+    background: rgba(196,133,74,0.1);
+    border: 1px solid rgba(196,133,74,0.3);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.2s, border-color 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .merchant-card:active { background: rgba(196,133,74,0.25); }
+
+  .merchant-card-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
+  .merchant-icon { font-size: 1.8rem; }
+
+  .merchant-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .merchant-trait { font-size: 0.85rem; color: var(--clay); font-style: italic; }
+
+  .merchant-stats { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+
+  .stat-pill {
+    font-size: 0.78rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.07);
+    color: var(--sand-dark);
+    white-space: nowrap;
+  }
+
+  #game-screen { background: var(--bg); }
+
+  .game-header {
+    background: #0D0800;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(196,133,74,0.2);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .location-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
+
+  .location-name { font-family: 'Cinzel', serif; font-size: 1.05rem; color: var(--gold); font-weight: 600; }
+  .day-badge { font-size: 0.8rem; color: var(--muted); }
+
+  .route-progress { display: flex; align-items: center; gap: 0; margin-bottom: 0.75rem; }
+
+  .route-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: rgba(196,133,74,0.2);
+    border: 1px solid rgba(196,133,74,0.3);
+    flex-shrink: 0;
+  }
+
+  .route-dot.done { background: var(--gold); border-color: var(--gold); }
+  .route-dot.current { background: var(--clay); border-color: var(--clay); width: 14px; height: 14px; }
+
+  .route-line { flex: 1; height: 1px; background: rgba(196,133,74,0.2); }
+  .route-line.done { background: rgba(200,149,26,0.4); }
+
+  .resources { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+
+  .res-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(196,133,74,0.15);
+    border-radius: 8px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+
+  .res-icon { font-size: 1.1rem; line-height: 1; }
+  .res-value { font-family: 'Cinzel', serif; font-size: 0.85rem; font-weight: 600; color: var(--sand); line-height: 1.2; }
+  .res-label { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .res-item.low .res-value { color: #E07060; }
+
+  .game-content { flex: 1; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; overflow-y: auto; }
+
+  .event-card {
+    background: #251808;
+    border: 1px solid rgba(196,133,74,0.25);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+
+  .event-type-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 0.75rem;
+    font-family: 'Cinzel', serif;
+  }
+
+  .badge-event  { background: rgba(181,50,42,0.2);   color: #E07060; border: 1px solid rgba(181,50,42,0.3); }
+  .badge-trade  { background: rgba(45,125,90,0.2);   color: #6EC99A; border: 1px solid rgba(45,125,90,0.3); }
+  .badge-travel { background: rgba(200,149,26,0.15); color: var(--gold); border: 1px solid rgba(200,149,26,0.25); }
+  .badge-history{ background: rgba(100,80,180,0.2);  color: #A090E0; border: 1px solid rgba(100,80,180,0.3); }
+  .badge-arrival{ background: rgba(74,173,122,0.15); color: #6EC99A; border: 1px solid rgba(74,173,122,0.3); }
+
+  .event-title { font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--sand); margin-bottom: 0.5rem; line-height: 1.3; font-weight: 600; }
+  .event-text  { font-size: 1rem; line-height: 1.7; color: var(--sand-dark); font-style: italic; }
+
+  .event-effect {
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    border-left: 2px solid var(--clay);
+    font-size: 0.88rem;
+    color: var(--clay);
+    font-style: normal;
+  }
+
+  .choices { display: flex; flex-direction: column; gap: 0.6rem; }
+
+  .choice-btn {
+    background: rgba(196,133,74,0.08);
+    border: 1px solid rgba(196,133,74,0.25);
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    color: var(--sand);
+    font-family: 'Crimson Text', serif;
+    font-size: 1rem;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.4;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    width: 100%;
+  }
+
+  .choice-btn:active { background: rgba(196,133,74,0.22); }
+  .choice-cost { font-size: 0.82rem; color: var(--muted); margin-top: 0.2rem; display: block; }
+
+  .continue-btn {
+    background: var(--clay);
+    border: none;
+    border-radius: 10px;
+    padding: 1rem;
+    color: var(--parchment);
+    font-family: 'Cinzel', serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s;
+    width: 100%;
+  }
+
+  .continue-btn:active { background: var(--clay-dark); }
+
+  .city-banner {
+    background: #1A1008;
+    border: 1px solid rgba(200,149,26,0.3);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    text-align: center;
+  }
+
+  .city-icon { font-size: 2.5rem; line-height: 1; margin-bottom: 0.3rem; }
+  .city-title { font-family: 'Cinzel', serif; font-size: 1.2rem; color: var(--gold); font-weight: 600; }
+  .city-desc  { font-size: 0.92rem; color: var(--muted); margin-top: 0.3rem; font-style: italic; }
+
+  #end-screen {
+    background: linear-gradient(180deg, #0D0800 0%, #1C1208 100%);
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    gap: 1rem;
+    min-height: 100vh;
+  }
+
+  .end-title { font-family: 'Cinzel', serif; font-size: 1.8rem; font-weight: 600; line-height: 1.3; }
+  .end-subtitle { font-size: 1.05rem; color: var(--sand-dark); font-style: italic; line-height: 1.6; max-width: 400px; }
+
+  .score-box {
+    background: rgba(196,133,74,0.1);
+    border: 1px solid rgba(196,133,74,0.3);
+    border-radius: 12px;
+    padding: 1.25rem 2rem;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .score-label  { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-family: 'Cinzel', serif; }
+  .score-value  { font-family: 'Cinzel', serif; font-size: 2.5rem; color: var(--gold); font-weight: 600; line-height: 1.1; margin: 0.25rem 0; }
+  .score-grade  { font-size: 1rem; color: var(--clay); }
+
+  .final-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; max-width: 340px; }
+
+  .final-stat {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(196,133,74,0.15);
+    border-radius: 8px;
+    padding: 0.6rem;
+    text-align: center;
+  }
+
+  .final-stat-label { font-size: 0.75rem; color: var(--muted); }
+  .final-stat-value { font-family: 'Cinzel', serif; font-size: 1.1rem; color: var(--sand); font-weight: 600; }
+
+  .play-again-btn {
+    background: var(--clay);
+    border: none;
+    border-radius: 10px;
+    padding: 1rem 2.5rem;
+    color: var(--parchment);
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    margin-top: 0.5rem;
+  }
+
+  .history-note {
+    background: rgba(100,80,180,0.1);
+    border: 1px solid rgba(100,80,180,0.25);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    font-size: 0.92rem;
+    color: #C0B0F0;
+    font-style: italic;
+    line-height: 1.6;
+    text-align: left;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .history-note strong { font-style: normal; color: #D0C0FF; font-weight: 600; }
+
+  .notif {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1A1008;
+    border: 1px solid rgba(196,133,74,0.4);
+    border-radius: 10px;
+    padding: 0.7rem 1.2rem;
+    font-size: 0.92rem;
+    color: var(--sand);
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  .notif.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="game">
+
+  <!-- TITLE SCREEN -->
+  <div id="title-screen" class="screen active">
+    <div class="title-art">🏮</div>
+    <div class="game-title">The Silk Road</div>
+    <div class="game-subtitle">A Merchant's Journey</div>
+    <div class="title-divider"></div>
+    <p class="title-desc">The year is 618 CE. The Tang Dynasty rules China. You stand at the gates of Chang'an, the greatest city on earth, ready to lead your caravan west along the ancient trade routes.</p>
+    <p style="font-size:0.9rem; color: var(--muted); font-family:'Cinzel',serif; letter-spacing:0.1em;">CHOOSE YOUR MERCHANT</p>
+    <div class="merchant-cards">
+      <div class="merchant-card" onclick="startGame('silk')">
+        <div class="merchant-card-header">
+          <span class="merchant-icon">🎋</span>
+          <div>
+            <div class="merchant-name">Wei Mingzhi — The Silk Trader</div>
+            <div class="merchant-trait">"Quality goods command the highest price."</div>
+          </div>
+        </div>
+        <div class="merchant-stats">
+          <span class="stat-pill">🐪 Camels: 6</span>
+          <span class="stat-pill">💰 Silver: 60</span>
+          <span class="stat-pill">📦 Goods: 10</span>
+          <span class="stat-pill">⚔️ Guards: 2</span>
+        </div>
+      </div>
+      <div class="merchant-card" onclick="startGame('guard')">
+        <div class="merchant-card-header">
+          <span class="merchant-icon">⚔️</span>
+          <div>
+            <div class="merchant-name">Chen Bao — The Protected Trader</div>
+            <div class="merchant-trait">"Safe arrival matters more than fast profit."</div>
+          </div>
+        </div>
+        <div class="merchant-stats">
+          <span class="stat-pill">🐪 Camels: 4</span>
+          <span class="stat-pill">💰 Silver: 40</span>
+          <span class="stat-pill">📦 Goods: 7</span>
+          <span class="stat-pill">⚔️ Guards: 6</span>
+        </div>
+      </div>
+      <div class="merchant-card" onclick="startGame('silver')">
+        <div class="merchant-card-header">
+          <span class="merchant-icon">🪙</span>
+          <div>
+            <div class="merchant-name">Liu Hongmei — The Moneylender</div>
+            <div class="merchant-trait">"With enough silver, anything can be bought."</div>
+          </div>
+        </div>
+        <div class="merchant-stats">
+          <span class="stat-pill">🐪 Camels: 3</span>
+          <span class="stat-pill">💰 Silver: 120</span>
+          <span class="stat-pill">📦 Goods: 3</span>
+          <span class="stat-pill">⚔️ Guards: 2</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen">
+    <div class="game-header">
+      <div class="location-row">
+        <div class="location-name" id="loc-name">Chang'an</div>
+        <div class="day-badge" id="day-counter">Day 1</div>
+      </div>
+      <div class="route-progress" id="route-progress"></div>
+      <div class="resources" id="resources"></div>
+    </div>
+    <div class="game-content" id="game-content"></div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="end-screen" class="screen"></div>
+
+</div>
+
+<div class="notif" id="notif"></div>
+
+<script>
+const WAYPOINTS = [
+  { id:'changan',    name:"Chang'an",     icon:'🏯', desc:'Capital of the Tang Dynasty. The largest city in the world, where East meets West.',                                    histNote:"Chang'an had over 1 million people during the Tang Dynasty — one of the largest cities on earth." },
+  { id:'dunhuang',   name:'Dunhuang',     icon:'🕌', desc:'The last great Chinese outpost. Famous for its painted caves filled with Buddhist art and scrolls.',                   histNote:"The Dunhuang caves contain thousands of manuscripts and paintings, preserved for over 1,000 years." },
+  { id:'turpan',     name:'Turpan',       icon:'🏜️', desc:'A blazing oasis city in the Flaming Mountains. Known for grapes, melons, and underground water channels.',            histNote:"Turpan's karez underground irrigation tunnels are an engineering marvel still used today." },
+  { id:'kashgar',    name:'Kashgar',      icon:'🕍', desc:'The great crossroads city where northern and southern routes of the Silk Road meet.',                                  histNote:"Kashgar's Sunday market has been one of the world's largest bazaars for over 2,000 years." },
+  { id:'samarkand',  name:'Samarkand',    icon:'✨', desc:'The fabled jewel of Central Asia, ruled by Sogdian merchants who dominated Silk Road trade.',                          histNote:"Sogdian merchants from Samarkand were the true masters of the Silk Road for centuries." },
+  { id:'merv',       name:'Merv',         icon:'🌙', desc:'A vast oasis city at the edge of the Persian world, once called the queen of the world.',                              histNote:"Merv was one of the largest cities of the medieval world, a center of learning and trade." },
+  { id:'const',      name:'Constantinople', icon:'🏛️', desc:'The golden city at the western end of the road. Here your journey reaches its end.',                               histNote:"Constantinople was the bridge between East and West — the destination every Silk Road merchant dreamed of." }
+];
+
+const EVENTS = {
+  desert: [
+    { type:'travel', title:'Sandstorm on the Horizon', text:'Dark walls of sand rise to the east. Your lead camel grows restless. You must decide quickly.', choices:[
+      { text:'Push through the storm — you cannot afford the delay.', effect:{camels:-1, water:-2, food:-1}, desc:'The storm is brutal. One camel collapses. You lose supplies, but press on.' },
+      { text:'Stop and shelter. Cover the goods with canvas and wait it out.', effect:{days:2, water:-1}, desc:'Two days lost, but the caravan survives unharmed.' }
+    ]},
+    { type:'travel', title:'The Water Runs Low', text:'Your waterskins are nearly empty. An old nomad offers to guide you to a hidden spring — for a price.', choices:[
+      { text:'Pay the nomad 15 silver for the guide.', effect:{silver:-15, water:3}, desc:'The spring is real. Cool, clear water fills your skins.' },
+      { text:'Trust your own navigation. You studied the maps.', effect:{water:-1, days:1}, desc:'You find water eventually, but it costs a day and more effort.' }
+    ]},
+    { type:'history', title:'A Pilgrim on the Road', text:'You encounter a lone Buddhist monk walking east to west, carrying sacred scrolls. He speaks of a great teacher named Xuanzang who walked this very route decades ago.', choices:[
+      { text:'Invite the monk to travel with you for safety.', effect:{morale:1}, desc:"The monk's prayers and stories lift your caravan's spirits for days." },
+      { text:'Give the monk food and water as an act of charity, then continue.', effect:{food:-1}, desc:'The monk blesses your caravan before departing. A good omen.' }
+    ]}
+  ],
+  bandit: [
+    { type:'event', title:'Bandits on the Pass!', text:'A group of armed riders blocks the road. They demand tribute to pass. Your guards reach for their weapons.', choices:[
+      { text:'Fight them off. You have guards for exactly this reason.', effect:{guards:-2, silver:-5}, desc:'The fight is fierce. Two guards are wounded but the bandits flee.', requiresGuards:2 },
+      { text:'Pay the toll — 25 silver is cheaper than a battle.', effect:{silver:-25}, desc:'The bandits take their payment and disappear into the hills.' },
+      { text:'Negotiate — offer silk instead of silver.', effect:{goods:-2, days:1}, desc:'After tense bargaining, they accept two bolts of silk and leave.' }
+    ]},
+    { type:'event', title:'Night Raiders', text:'In the dark hours before dawn, you hear movement around the camp. Someone is stealing from your supplies!', choices:[
+      { text:'Wake the guards and give chase immediately.', effect:{guards:-1, goods:1}, desc:'Your guards catch one thief. Most supplies are recovered.', requiresGuards:2 },
+      { text:'Make noise and light torches to scare them off.', effect:{food:-2}, desc:'Most thieves scatter, but some food is already gone.' }
+    ]}
+  ],
+  trade: [
+    { type:'trade', title:'A Merchant Caravan from Persia', text:'A wealthy Persian caravan arrives at the same oasis. Their leader eyes your Chinese silk with obvious desire. He offers Byzantine gold coins.', choices:[
+      { text:'Sell 3 bolts of silk at premium price — 30 silver each.', effect:{goods:-3, silver:90}, desc:'An excellent deal. The Persian pays without haggling.' },
+      { text:'Sell 1 bolt and hold the rest for Constantinople.', effect:{goods:-1, silver:35}, desc:'You keep your inventory for the final market where prices are highest.' },
+      { text:"Don't sell. Trade goods are worth more at the destination.", effect:{}, desc:'You politely decline and part as friendly rivals.' }
+    ]},
+    { type:'trade', title:'The Market at the Oasis', text:'A bustling market has sprung up at this crossroads. Merchants from a dozen nations shout prices in five languages.', choices:[
+      { text:'Buy more spices from Indian traders — 20 silver for 3 units.', effect:{silver:-20, goods:3}, desc:'Indian pepper and cinnamon are always in demand further west.' },
+      { text:'Hire two more guards from the ex-soldiers here — 20 silver.', effect:{silver:-20, guards:2}, desc:'Experienced fighters join your caravan. You feel safer immediately.' },
+      { text:'Buy extra food and water for the hard road ahead — 15 silver.', effect:{silver:-15, food:3, water:2}, desc:'Wise provisioning. The next stretch of desert will test you.' },
+      { text:'Sell two units of goods at fair market price.', effect:{goods:-2, silver:40}, desc:'Fair prices here. You pocket the silver and move on.' }
+    ]},
+    { type:'history', title:'The Wonder of Chinese Paper', text:'A craftsman at the market offers something remarkable — sheets of fine Chinese paper. He explains how it is made from bark and hemp. Western merchants are astonished; they still use heavy papyrus and parchment.', choices:[
+      { text:'Buy a bundle of paper to trade in the west — 10 silver.', effect:{silver:-10, goods:2}, desc:'Paper is nearly unknown in Persia and beyond. It will sell for triple.' },
+      { text:'Ask the craftsman to teach you the process.', effect:{days:1}, desc:'You spend a day learning. This knowledge could be worth a fortune someday.' }
+    ]}
+  ],
+  good: [
+    { type:'travel', title:'Fair Winds and Good Roads', text:'The ancient road is well-maintained here, a testament to the great empires that have crossed it. Your camels move swiftly and spirits are high.', choices:[
+      { text:'Press the advantage and march extra distance today.', effect:{food:-1, days:-1}, desc:'You make excellent time, arriving a day ahead of schedule.' },
+      { text:'Keep your normal pace and let the animals rest.', effect:{camels:1}, desc:'The camels are refreshed. One of the tired ones recovers fully.' }
+    ]},
+    { type:'history', title:"A Chinese Ambassador's Caravan", text:'You cross paths with an imperial Chinese ambassador heading to the Byzantine court. He carries letters, silk gifts, and exotic animals — proof that these distant empires knew of each other.', choices:[
+      { text:'Travel together for safety. Ambassadors have better protection.', effect:{guards:1}, desc:"The ambassador's soldiers provide excellent protection on the next leg." },
+      { text:'Share information about road conditions ahead.', effect:{water:1}, desc:"In return, the ambassador's guide reveals a water source you would have missed." }
+    ]},
+    { type:'travel', title:'The Caravanserai', text:'A great caravanserai — a roadside inn built for traders — offers rest, food, and a bathhouse. These rest stops were essential to Silk Road trade for centuries.', choices:[
+      { text:'Stay two nights. Rest the camels and resupply fully — 20 silver.', effect:{silver:-20, food:3, water:3, camels:1, days:2}, desc:'A true luxury. The caravan recovers completely.' },
+      { text:'Stay one night and move on in the morning — 10 silver.', effect:{silver:-10, food:2, water:1}, desc:'A good rest. You leave refreshed and well-provisioned.' },
+      { text:'Rest only a few hours and continue. Time is money.', effect:{}, desc:'You press on. No time for comfort on the road to riches.' }
+    ]}
+  ],
+  illness: [
+    { type:'event', title:'Sickness Spreads Through Camp', text:'Three of your men wake feverish and weak. A traveling physician offers medicine — made using techniques drawn from both Chinese and Persian traditions.', choices:[
+      { text:'Pay for the medicine — 20 silver. Your people are worth it.', effect:{silver:-20}, desc:"The physician's medicine works. Your men recover within two days." },
+      { text:'Use rest and local herbs. Wait it out.', effect:{days:3, guards:-1}, desc:'Most recover slowly, but one guard is too ill to continue.' }
+    ]},
+    { type:'event', title:'A Sick Camel', text:'Your strongest camel has developed a leg wound. Without treatment it may not survive the next desert crossing.', choices:[
+      { text:'Pay a local herder to treat it — 15 silver.', effect:{silver:-15}, desc:'The herder knows his craft. The camel heals and carries on.' },
+      { text:'Redistribute its load and see if it can walk lighter.', effect:{days:1}, desc:'It slows you down but the camel survives the crossing.' },
+      { text:'Trade the sick camel for supplies before it dies.', effect:{camels:-1, food:2, water:2}, desc:'A hard decision, but a practical one.' }
+    ]}
+  ]
+};
+
+let state = {};
+let stageIndex = 0;
+let day = 1;
+let eventQueue = [];
+let currentEvent = null;
+
+const merchants = {
+  silk:   { name:'Wei Mingzhi', camels:6, silver:60,  goods:10, guards:2, water:5, food:5 },
+  guard:  { name:'Chen Bao',    camels:4, silver:40,  goods:7,  guards:6, water:5, food:5 },
+  silver: { name:'Liu Hongmei', camels:3, silver:120, goods:3,  guards:2, water:5, food:5 }
+};
+
+function startGame(type) {
+  state = { ...merchants[type], morale:0 };
+  stageIndex = 0;
+  day = 1;
+  eventQueue = [];
+  showScreen('game-screen');
+  arriveAtCity();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function updateHeader() {
+  document.getElementById('loc-name').textContent = WAYPOINTS[stageIndex].name;
+  document.getElementById('day-counter').textContent = 'Day ' + day;
+
+  const prog = document.getElementById('route-progress');
+  prog.innerHTML = '';
+  WAYPOINTS.forEach((wp, i) => {
+    if (i > 0) {
+      const line = document.createElement('div');
+      line.className = 'route-line' + (i <= stageIndex ? ' done' : '');
+      prog.appendChild(line);
+    }
+    const dot = document.createElement('div');
+    dot.className = 'route-dot' + (i < stageIndex ? ' done' : i === stageIndex ? ' current' : '');
+    prog.appendChild(dot);
+  });
+
+  const items = [
+    { icon:'🐪', val:state.camels, label:'Camels', low:1 },
+    { icon:'💰', val:state.silver, label:'Silver', low:20 },
+    { icon:'📦', val:state.goods,  label:'Goods',  low:1 },
+    { icon:'⚔️', val:state.guards, label:'Guards', low:0 },
+    { icon:'🍶', val:state.water,  label:'Water',  low:1 }
+  ];
+  document.getElementById('resources').innerHTML = items.map(r =>
+    `<div class="res-item${r.val <= r.low ? ' low' : ''}">
+      <div class="res-icon">${r.icon}</div>
+      <div class="res-value">${r.val}</div>
+      <div class="res-label">${r.label}</div>
+    </div>`).join('');
+}
+
+function showContent(html) {
+  document.getElementById('game-content').innerHTML = html;
+  document.getElementById('game-content').scrollTop = 0;
+  updateHeader();
+}
+
+function arriveAtCity() {
+  const wp = WAYPOINTS[stageIndex];
+  updateHeader();
+  const isFirst = stageIndex === 0;
+  const isLast  = stageIndex === WAYPOINTS.length - 1;
+  showContent(`
+    <div class="city-banner">
+      <div class="city-icon">${wp.icon}</div>
+      <div class="city-title">${wp.name}</div>
+      <div class="city-desc">${wp.desc}</div>
+    </div>
+    <div class="history-note">📜 <strong>Historical Fact:</strong> ${wp.histNote}</div>
+    <div class="event-card">
+      <div class="event-title">${isFirst ? 'Your journey begins.' : 'You have arrived.'}</div>
+      <p class="event-text">${isFirst
+        ? "The great gates of Chang'an open before you. The road ahead stretches west through scorching deserts, bandit-haunted passes, and great cities of the ancient world. Your caravan is ready. The journey of a lifetime begins now."
+        : 'After days on the road, your caravan reaches ' + wp.name + '. The city buzzes with merchants, soldiers, pilgrims, and travelers from a dozen nations.'}</p>
+    </div>
+    <button class="continue-btn" onclick="${isLast ? 'endGame()' : 'startLeg()'}">
+      ${isLast ? '🏛️ Complete Your Journey' : '→ Continue West'}
+    </button>`);
+}
+
+function startLeg() {
+  eventQueue = buildEventQueue();
+  nextEvent();
+}
+
+function buildEventQueue() {
+  const desertEvt = getRandom([...EVENTS.desert, ...EVENTS.good]);
+  const tradeEvt  = getRandom(EVENTS.trade);
+  const randEvt   = getRandom([...EVENTS.bandit, ...EVENTS.illness, ...EVENTS.good, ...EVENTS.desert]);
+  return [desertEvt, tradeEvt, randEvt];
+}
+
+function getRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function nextEvent() {
+  if (eventQueue.length === 0) {
+    stageIndex++;
+    day += Math.floor(Math.random() * 5) + 8;
+    state.food  = Math.max(0, state.food  - 2);
+    state.water = Math.max(0, state.water - 2);
+    if (state.camels <= 0 || (state.food <= 0 && state.water <= 0)) { endGame(true); return; }
+    arriveAtCity();
+    return;
+  }
+  currentEvent = eventQueue.shift();
+  renderEvent(currentEvent);
+}
+
+function renderEvent(evt) {
+  const badgeClass = { event:'badge-event', trade:'badge-trade', travel:'badge-travel', history:'badge-history', arrival:'badge-arrival' }[evt.type] || 'badge-travel';
+  const typeLabel  = { event:'⚠️ Event', trade:'💱 Trade', travel:'🌄 Travel', history:'📜 History', arrival:'🏙️ Arrival' }[evt.type] || 'Travel';
+
+  const choicesHTML = evt.choices ? '<div class="choices">' + evt.choices.map((c, i) => {
+    const blocked = c.requiresGuards && state.guards < c.requiresGuards;
+    return `<button class="choice-btn" onclick="makeChoice(${i})" ${blocked ? 'style="opacity:0.45"' : ''}>
+      ${c.text}
+      ${blocked ? '<span class="choice-cost">⚔️ Not enough guards</span>' : ''}
+    </button>`;
+  }).join('') + '</div>' : '';
+
+  showContent(`
+    <div class="event-card">
+      <span class="event-type-badge ${badgeClass}">${typeLabel}</span>
+      <div class="event-title">${evt.title}</div>
+      <p class="event-text">${evt.text}</p>
+    </div>
+    ${choicesHTML}`);
+}
+
+function makeChoice(index) {
+  const choice = currentEvent.choices[index];
+  if (choice.requiresGuards && state.guards < choice.requiresGuards) { showNotif('Not enough guards for this option!'); return; }
+
+  const fx = choice.effect || {};
+  const changes = [];
+
+  if (fx.camels !== undefined) { state.camels  = Math.max(0, state.camels  + fx.camels);  changes.push('🐪 ' + (fx.camels  >= 0 ? '+' : '') + fx.camels); }
+  if (fx.silver !== undefined) { state.silver  = Math.max(0, state.silver  + fx.silver);  changes.push('💰 ' + (fx.silver  >= 0 ? '+' : '') + fx.silver); }
+  if (fx.goods  !== undefined) { state.goods   = Math.max(0, state.goods   + fx.goods);   changes.push('📦 ' + (fx.goods   >= 0 ? '+' : '') + fx.goods); }
+  if (fx.guards !== undefined) { state.guards  = Math.max(0, state.guards  + fx.guards);  changes.push('⚔️ ' + (fx.guards  >= 0 ? '+' : '') + fx.guards); }
+  if (fx.water  !== undefined) { state.water   = Math.max(0, state.water   + fx.water);   changes.push('🍶 ' + (fx.water   >= 0 ? '+' : '') + fx.water); }
+  if (fx.food   !== undefined) { state.food    = Math.max(0, state.food    + fx.food);    changes.push('🍚 ' + (fx.food    >= 0 ? '+' : '') + fx.food); }
+  if (fx.days   !== undefined) { day += fx.days; changes.push('📅 ' + (fx.days >= 0 ? '+' : '') + fx.days + ' days'); }
+  if (fx.morale !== undefined) { state.morale  = (state.morale || 0) + fx.morale; }
+
+  const badgeClass = { event:'badge-event', trade:'badge-trade', travel:'badge-travel', history:'badge-history' }[currentEvent.type] || 'badge-travel';
+  const typeLabel  = { event:'⚠️ Event', trade:'💱 Trade', travel:'🌄 Travel', history:'📜 History' }[currentEvent.type] || 'Travel';
+
+  const effectsChanged = changes.filter(c => !c.includes('+0') && !c.match(/[+\-]0 /));
+
+  showContent(`
+    <div class="event-card">
+      <span class="event-type-badge ${badgeClass}">${typeLabel}</span>
+      <div class="event-title">${currentEvent.title}</div>
+      <p class="event-text">${choice.desc}</p>
+      ${effectsChanged.length ? '<div class="event-effect">' + effectsChanged.join('  ·  ') + '</div>' : ''}
+    </div>
+    <button class="continue-btn" onclick="nextEvent()">Continue →</button>`);
+
+  updateHeader();
+  if (state.camels <= 0) setTimeout(() => endGame(true), 1400);
+}
+
+function endGame(failed) {
+  const score = state.silver + (state.goods * 15) + (state.camels * 10) + (state.guards * 5);
+  let title, subtitle, grade;
+
+  if (failed) {
+    title = 'Your Caravan Has Fallen';
+    subtitle = 'The desert claimed your caravan before you could complete the journey. The Silk Road is unforgiving to the unprepared.';
+    grade = 'The road claims another soul';
+  } else if (score >= 300) {
+    title = '🏅 A Legend of the Silk Road';
+    subtitle = 'You arrive in Constantinople with extraordinary wealth. Songs will be sung of your journey for generations.';
+    grade = 'Legendary Merchant';
+  } else if (score >= 200) {
+    title = '⭐ A Successful Journey';
+    subtitle = 'You reach Constantinople with a healthy profit. You have proven yourself on the ancient road.';
+    grade = 'Prosperous Trader';
+  } else if (score >= 100) {
+    title = 'A Difficult Road Traveled';
+    subtitle = 'You arrived, battered but alive. The journey humbled you, but the experience was invaluable.';
+    grade = 'Weathered Traveler';
+  } else {
+    title = 'Barely Survived';
+    subtitle = 'You crawl into Constantinople with little to show for it. Next time you will be wiser.';
+    grade = 'Survived, just barely';
+  }
+
+  const endEl = document.getElementById('end-screen');
+  endEl.innerHTML = `
+    <div style="font-size:3rem">🏛️</div>
+    <div class="end-title" style="color:${failed ? '#E07060' : '#C8951A'}">${title}</div>
+    <p class="end-subtitle">${subtitle}</p>
+    <div class="score-box">
+      <div class="score-label">Final Score</div>
+      <div class="score-value">${score}</div>
+      <div class="score-grade">${grade}</div>
+    </div>
+    <div class="final-stats">
+      <div class="final-stat"><div class="final-stat-label">Silver Remaining</div><div class="final-stat-value">${state.silver} 💰</div></div>
+      <div class="final-stat"><div class="final-stat-label">Goods Remaining</div><div class="final-stat-value">${state.goods} 📦</div></div>
+      <div class="final-stat"><div class="final-stat-label">Camels Surviving</div><div class="final-stat-value">${state.camels} 🐪</div></div>
+      <div class="final-stat"><div class="final-stat-label">Days Traveled</div><div class="final-stat-value">${day} 📅</div></div>
+    </div>
+    <div class="history-note">📜 <strong>Did you know?</strong> The Silk Road was not just one road — it was a vast network of land and sea routes stretching over 4,000 miles, connecting China, Central Asia, Persia, the Middle East, and Europe for over 1,500 years.</div>
+    <button class="play-again-btn" onclick="resetGame()">Play Again</button>`;
+  showScreen('end-screen');
+}
+
+function resetGame() {
+  showScreen('title-screen');
+}
+
+function showNotif(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
